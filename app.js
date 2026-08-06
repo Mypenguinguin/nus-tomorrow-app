@@ -169,9 +169,27 @@ function checkReminderLoop() {
   if (now >= target && notifiedToday !== todayKey) fireReminder();
 }
 
+// Show current permission state on load so it's obvious when it's already denied
+window.addEventListener("DOMContentLoaded", () => {
+  const statusEl = document.getElementById("notifStatus");
+  if (!("Notification" in window)) { statusEl.textContent = "Notifications aren't supported in this browser."; return; }
+  if (Notification.permission === "denied") {
+    statusEl.className = "status err";
+    statusEl.textContent = "Notifications are blocked for this site. In Chrome: ⋮ menu → site settings (or the 🔒/ⓘ icon next to the address bar) → Notifications → Allow.";
+  } else if (Notification.permission === "granted") {
+    statusEl.className = "status ok";
+    statusEl.textContent = "Notifications already allowed — tap Enable to start the reminder loop.";
+  }
+});
+
 document.getElementById("enableNotif").addEventListener("click", async () => {
   const statusEl = document.getElementById("notifStatus");
   if (!("Notification" in window)) { statusEl.textContent = "Notifications aren't supported in this browser."; return; }
+  if (!window.isSecureContext) {
+    statusEl.className = "status err";
+    statusEl.textContent = "This page must be served over https:// (e.g. GitHub Pages) for notifications to work — local files won't allow it.";
+    return;
+  }
   const perm = await Notification.requestPermission();
   if (perm === "granted") {
     statusEl.className = "status ok";
@@ -193,6 +211,16 @@ async function boot() {
   if (!shareInput.value) shareInput.value = params.get("share") || DEFAULT_SHARE_LINK;
   if (!yearInput.value) yearInput.value = params.get("year") || DEFAULT_ACAD_YEAR;
 
+  // Warn loudly if we're not in a secure context (file:// or plain http://) —
+  // notifications and service workers will not work correctly here.
+  if (!window.isSecureContext) {
+    document.getElementById("dateLine").textContent = "⚠️ Open this via an https:// link (e.g. GitHub Pages) — notifications won't work from a local file.";
+    const ns = document.getElementById("notifStatus");
+    ns.className = "status err";
+    ns.textContent = "Not a secure (https) context — notifications are blocked here. Host this on GitHub Pages first.";
+  }
+
+  document.getElementById("tomorrowList").innerHTML = `<div class="empty">Loading…</div>`;
   try {
     const { lessons, titles } = await loadTimetable(shareInput.value, yearInput.value);
     state.lessons = lessons; state.moduleTitles = titles;
@@ -200,6 +228,11 @@ async function boot() {
     renderWeek();
   } catch (e) {
     console.error(e);
+    document.getElementById("dateLine").textContent = "Couldn't load your timetable — see error below.";
+    document.getElementById("tomorrowList").innerHTML = `<div class="empty">${(e && e.message) || "Unknown error"}</div>`;
+    const loadStatus = document.getElementById("loadStatus");
+    loadStatus.className = "status err";
+    loadStatus.textContent = (e && e.message) || "Failed to load timetable. Check your internet connection and that this page is hosted over https.";
   }
 }
 
