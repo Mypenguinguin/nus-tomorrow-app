@@ -1,7 +1,7 @@
 // ---------- Config ----------
 // Edit these two defaults any time, or override live via the "Timetable Source" card,
 // or by opening the page with ?share=...&year=2026-2027 in the URL.
-const DEFAULT_SHARE_LINK = "https://nusmods.com/timetable/sem-1/share?CS1101S=REC:15D,TUT:04A,LEC:1&CS1231S=TUT:24A,LEC:2&GEA1000=TUT:D60&MA1521=LEC:1&MA1522=LEC:2";
+const DEFAULT_SHARE_LINK = "https://nusmods.com/timetable/sem-1/share?CS1101S=REC:11A,TUT:04A,LEC:1&CS1231S=TUT:25B,LEC:2&GEA1000=TUT:D10&MA1521=LEC:1&MA1522=LEC:2";
 const DEFAULT_ACAD_YEAR = computeDefaultAcadYear(); // e.g. "2026-2027"
 
 const LESSON_TYPE_ABBREV = {
