@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>NUS Tomorrow tests</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { max-width: 720px; margin: 32px auto; padding: 0 16px; font: 15px/1.5 system-ui, sans-serif; }
+  h1 { font-size: 22px; }
+  h2 { margin: 24px 0 6px; font-size: 15px; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { padding: 3px 0; }
+  .fail { font-weight: 600; color: #c62828; }
+  pre { margin: 4px 0 8px; white-space: pre-wrap; font-size: 13px; }
+</style>
+<script type="importmap">{ "imports": { "node:test": "./browser/test.js", "node:assert/strict": "./browser/assert.js" } }</script>
+</head>
+<body>
+<h1 id="summary">Running…</h1>
+<div id="results"></div>
+<script type="module">
+  import { tests } from './browser/test.js';
+
+  // assets.test.js reads files from disk, so it only runs in Node.
+  const files = ['calendar', 'gpa', 'grades', 'html', 'productivity', 'sharelink', 'timetable', 'venues'];
+  const results = document.getElementById('results');
+  const add = (parent, tag, text, className = '') => parent.appendChild(Object.assign(document.createElement(tag), { textContent: text, className }));
+  let passed = 0;
+  let failed = 0;
+
+  for (const file of files) {
+    tests.length = 0;
+    add(results, 'h2', file);
+    const list = add(results, 'ul', '');
+    try {
+      await import(`./${file}.test.js`);
+    } catch (error) {
+      tests.push({ name: 'the file loads', run: () => { throw error; } });
+    }
+    for (const { name, run } of tests) {
+      try {
+        await run();
+        passed += 1;
+        add(list, 'li', `✓ ${name}`);
+      } catch (error) {
+        failed += 1;
+        add(list, 'li', `✗ ${name}`, 'fail');
+        add(list, 'pre', error.message);
+      }
+    }
+  }
+  const summary = document.getElementById('summary');
+  summary.textContent = failed ? `${failed} failed, ${passed} passed` : `All ${passed} tests passed`;
+  summary.className = failed ? 'fail' : '';
+</script>
+</body>
+</html>

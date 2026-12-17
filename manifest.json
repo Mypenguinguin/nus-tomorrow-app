@@ -1,12 +1,29 @@
 {
+  "id": "./index.html",
   "name": "NUS Tomorrow",
-  "short_name": "NUS Tmrw",
-  "description": "Shows tomorrow's NUS class schedule from your NUSMods timetable",
+  "short_name": "Tomorrow",
+  "description": "Your NUS timetable, grades and deadlines in one place.",
+  "lang": "en",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0b1220",
   "theme_color": "#0b3d91",
+  "categories": ["education", "productivity"],
   "icons": [
-    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
-  ]
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Timetable", "url": "./index.html#/timetable" },
+    { "name": "Tasks", "url": "./index.html#/tasks" },
+    { "name": "Academics", "url": "./index.html#/academics" }
+  ],
+  "share_target": {
+    "action": "./index.html",
+    "method": "GET",
+    "params": { "title": "title", "text": "text", "url": "url" }
+  }
 }
