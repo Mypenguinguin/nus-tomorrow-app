@@ -13,6 +13,7 @@ import {
 } from '../data/store.js';
 import { enableReminders, notificationSupport, sendTest } from '../data/notify.js';
 import { canInstall, checkForUpdate, install, isInstalled, onInstallChange } from '../data/pwa.js';
+import { nativeApp, onAndroidWeb, saveFile } from '../data/native.js';
 
 export const title = 'Settings';
 
@@ -47,6 +48,7 @@ function reminderSection() {
       <div class="card-head"><h2 id="set-reminders">Reminders</h2>
         ${on ? html`<button type="button" class="btn btn-small" data-act="test-reminder">Send a test</button>` : ''}</div>
       ${support.ok ? switchField({ name: 'enabled', label: 'Notifications on this device', checked: on, act: 'reminders-on' }) : notice('warn', support.reason)}
+      ${support.native && support.denied ? html`<div class="row"><button type="button" class="btn btn-small" data-act="phone-settings">Open phone settings</button></div>` : ''}
       ${on ? html`
         ${switchField({ name: 'daily', label: 'Evening summary', hint: 'Tomorrow’s classes, the night before', checked: r.daily, act: 'reminder-switch' })}
         ${r.daily ? html`<label class="sub-field"><span>Time</span><input type="time" name="dailyAt" value="${toHHMM(r.dailyAt)}" data-change="reminder-time"></label>` : ''}
@@ -57,10 +59,11 @@ function reminderSection() {
         ${switchField({ name: 'exams', label: 'The evening before an exam', checked: r.exams, act: 'reminder-switch' })}
         ${switchField({ name: 'study', label: 'Planned study sessions', checked: r.study, act: 'reminder-switch' })}
         ${switchField({ name: 'changes', label: 'Timetable changes', checked: r.changes, act: 'reminder-switch' })}` : ''}
-      <p class="hint">Reminders arrive while NUS Tomorrow is open, including in a background tab. ${device.background
-        ? 'When it is closed, your browser may check a few times a day, but it decides when.'
-        : 'When it is closed they cannot arrive, because this app has no server to send them.'}
-        For alerts you can depend on, add your classes to your phone’s calendar below.</p>
+      ${nativeApp ? html`<p class="hint">Reminders are set on this phone for the next two weeks whenever you open the app, and they arrive even when it is closed. Open the app at least once a fortnight to keep them coming.</p>`
+        : html`<p class="hint">Reminders arrive while NUS Tomorrow is open, including in a background tab. ${device.background
+          ? 'When it is closed, your browser may check a few times a day, but it decides when.'
+          : 'When it is closed they cannot arrive, because this app has no server to send them.'}
+          For alerts you can depend on, ${onAndroidWeb ? 'use the Android app (see App below), or ' : ''}add your classes to your phone’s calendar below.</p>`}
     </section>`;
 }
 
@@ -147,7 +150,7 @@ function dataSection() {
   return html`
     <section class="card" aria-labelledby="set-data">
       <div class="card-head"><h2 id="set-data">Your data</h2></div>
-      <p class="quiet">Your grades, tasks and timetable are kept only on this device, in this browser. Clearing site data removes them, so save a backup now and then${state.meta.backupAt ? `. Last backup: ${fmtShortDate(sgNow(state.meta.backupAt).date)}` : ''}.</p>
+      <p class="quiet">Your grades, tasks and timetable are kept only on this device, ${nativeApp ? 'in this app. Uninstalling it removes them' : 'in this browser. Clearing site data removes them'}, so save a backup now and then${state.meta.backupAt ? `. Last backup: ${fmtShortDate(sgNow(state.meta.backupAt).date)}` : ''}.</p>
       ${device.persisted === false ? html`<p class="hint">Your browser may clear this data if the device runs out of space. Installing the app makes that less likely.</p>` : ''}
       <div class="row pad-top">
         <button type="button" class="btn btn-small" data-act="export-backup">${icon('download', 16)}Save a backup</button>
@@ -162,7 +165,11 @@ function appSection() {
   return html`
     <section class="card" aria-labelledby="set-app">
       <div class="card-head"><h2 id="set-app">App</h2></div>
-      ${isInstalled() ? html`<p class="quiet">Installed on this device. It also works offline.</p>`
+      ${nativeApp ? html`<p class="quiet">This is the Android app, version ${nativeApp.version()}. It shows the latest version of the website, so it updates itself, and it works offline.</p>`
+        : onAndroidWeb ? html`<p class="quiet">Get the Android app for reminders that arrive even when it is closed. Your data does not move across by itself: save a backup below, then restore it in the app.</p>
+          <div class="row pad-top"><a class="btn btn-small btn-primary" href="download/NUS-Tomorrow.apk">${icon('download', 16)}Download the Android app</a></div>
+          <p class="hint">Your phone will ask you to allow installs from your browser. The app is not on Google Play.</p>`
+        : isInstalled() ? html`<p class="quiet">Installed on this device. It also works offline.</p>`
         : canInstall() ? html`<p class="quiet">Install it to open it like any other app.</p>`
           : html`<p class="quiet">${ios ? 'To install, choose Share in Safari, then Add to Home Screen.' : 'To install, open your browser’s menu and choose Install app or Add to Home screen.'}</p>`}
       <div class="row pad-top">
@@ -195,13 +202,16 @@ export function view() {
     </div>`;
 }
 
+/** Resolves true once the file is saved. In the Android app the person chooses where. */
 function download(name, type, text) {
+  if (nativeApp) return saveFile(name, type, text);
   const url = URL.createObjectURL(new Blob([text], { type }));
   const link = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.append(link);
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return Promise.resolve(true);
 }
 
 const setReminder = (patch) => updateSettings({ reminders: { ...state.settings.reminders, ...patch } });
@@ -315,12 +325,13 @@ export const actions = {
     setPlanner({ [el.name]: minutes });
   },
 
-  'export-backup': () => {
+  'export-backup': async () => {
     const now = Date.now();
-    download(`nus-tomorrow-backup-${sgNow(now).date}.json`, 'application/json', JSON.stringify(createBackup(state, now), null, 2));
+    if (!(await download(`nus-tomorrow-backup-${sgNow(now).date}.json`, 'application/json', JSON.stringify(createBackup(state, now), null, 2)))) return;
     updateMeta({ backupAt: now });
-    toast('Backup saved to your downloads');
+    if (!nativeApp) toast('Backup saved to your downloads');
   },
+  'phone-settings': () => nativeApp.openNotificationSettings(),
   'import-backup': (el) => {
     const [file] = el.files;
     el.value = '';

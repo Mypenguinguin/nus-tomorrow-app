@@ -157,8 +157,9 @@ fieldset { border: 0; min-width: 0; }
 .icon { flex: none; }
 :focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
 main:focus, h2:focus { outline: none; }
-.skip { position: fixed; left: 12px; top: -60px; z-index: 50; padding: 10px 16px; background: var(--surface); border-radius: var(--radius-small); box-shadow: var(--shadow-high); }
-.skip:focus { top: 12px; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 50; padding: 10px 16px; background: var(--surface); border-radius: var(--radius-small); }
+/* The shadow only while it shows, or it peeks out at the top of the screen. */
+.skip:focus { top: 12px; box-shadow: var(--shadow-high); }
 .boot { padding: 40px 20px; color: var(--ink-2); }
 
 /* Shell */

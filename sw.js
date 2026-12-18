@@ -16,7 +16,7 @@ const ASSETS = [
   'js/config.js', 'js/main.js',
   'js/core/backup.js', 'js/core/calendar.js', 'js/core/citymapper.js', 'js/core/dates.js', 'js/core/gpa.js', 'js/core/grades.js',
   'js/core/ics.js', 'js/core/planner.js', 'js/core/reminders.js', 'js/core/sharelink.js', 'js/core/tasks.js', 'js/core/timetable.js', 'js/core/venues.js',
-  'js/data/calendar.data.js', 'js/data/db.js', 'js/data/notify.js', 'js/data/pwa.js', 'js/data/store.js', 'js/data/sync.js', 'js/data/venues.data.js',
+  'js/data/calendar.data.js', 'js/data/db.js', 'js/data/native.js', 'js/data/notify.js', 'js/data/pwa.js', 'js/data/store.js', 'js/data/sync.js', 'js/data/venues.data.js',
   'js/ui/charts.js', 'js/ui/dialog.js', 'js/ui/html.js', 'js/ui/icons.js', 'js/ui/parts.js', 'js/ui/schedule.js',
   'js/views/academics.js', 'js/views/course-dialogs.js', 'js/views/dialogs.js', 'js/views/home.js', 'js/views/module.js', 'js/views/settings.js', 'js/views/tasks.js', 'js/views/timetable.js',
 ];

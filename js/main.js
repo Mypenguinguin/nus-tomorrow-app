@@ -12,7 +12,8 @@ import * as settings from './views/settings.js';
 import { openEvent, openImport, openItem, openTask, openVenue, toggleTask } from './views/dialogs.js';
 import { loadStore, setSaveErrorHandler, state, subscribe, timetableList } from './data/store.js';
 import { markChangesSeen, refreshAll, refreshCalendar } from './data/sync.js';
-import { startReminders, updateBadge } from './data/notify.js';
+import { planReminders, startReminders, updateBadge } from './data/notify.js';
+import { startNativeApp } from './data/native.js';
 import { startServiceWorker } from './data/pwa.js';
 
 const main = document.getElementById('main');
@@ -151,6 +152,7 @@ async function start() {
   startTooltips();
   startServiceWorker();
   startReminders();
+  startNativeApp({ onResume: planReminders });
   subscribe(updateBadge);
   updateBadge();
   autoRefresh();

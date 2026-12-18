@@ -13,6 +13,36 @@ It is a static site. There is no framework, build step, account or server.
 
 To install it, use **Install** in Settings, or your browser's "Add to Home Screen".
 
+## Android app
+
+[Download NUS Tomorrow for Android](https://mypenguinguin.github.io/nus-tomorrow-app/download/NUS-Tomorrow.apk) (Android 8 or later).
+Open the file on your phone and allow installs from your browser when asked. The app is not on Google Play.
+
+The app shows the live website, so it updates itself whenever the site changes, and it works offline after the first start.
+What it adds:
+
+- **Reminders while the app is closed.** The phone schedules the next two weeks of reminders each time you open the app.
+- **Saving backups and calendar files** to a folder you choose.
+- **The back button** closes dialogs and goes back a screen.
+
+Your data in the browser does not move into the app by itself. Save a backup in the browser, then restore it in the app.
+
+### Building the app
+
+The source is in `android/`. It needs JDK 17 or later and the Android SDK (platform 35, build tools 35).
+
+```
+cd android
+gradlew assembleDebug
+```
+
+A release build is signed with a key kept outside this repository. Set `NUS_TOMORROW_SIGNING` to the path of its
+`signing.properties` file, then run `gradlew assembleRelease`. Every update must use the same key, or phones will refuse
+to install it over the old app. Copy `app/build/outputs/apk/release/app-release.apk` to `download/NUS-Tomorrow.apk`, and
+raise `versionCode` in `android/app/build.gradle` for each new release.
+
+Changes to the website never need a new app. Only changes in `android/` do.
+
 ## What it does
 
 | Section | What is there |

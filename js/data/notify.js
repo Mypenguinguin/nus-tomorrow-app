@@ -7,8 +7,14 @@ import { upcomingDeadlines } from '../core/tasks.js';
 import { courseList, examList, saveForWorker, scheduleContext, state, subscribe, taskList, updateMeta, updateSettings } from './store.js';
 import { describeChange } from '../core/timetable.js';
 import { changeLog } from './sync.js';
+import { nativeApp, requestNotifications } from './native.js';
 
 export function notificationSupport() {
+  if (nativeApp) {
+    const status = nativeApp.notificationStatus();
+    if (status === 'denied') return { ok: false, denied: true, native: true, reason: 'Notifications are turned off for NUS Tomorrow. Turn them on in your phone’s settings, then come back.' };
+    return { ok: true, native: true, granted: status === 'granted' };
+  }
   if (!('Notification' in globalThis) || !('serviceWorker' in navigator)) {
     const isIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
     return { ok: false, reason: isIos ? 'On iPhone and iPad, add this app to your Home Screen first, then open it from there.' : 'This browser does not support notifications.' };
@@ -21,10 +27,10 @@ export function notificationSupport() {
 export async function enableReminders() {
   const support = notificationSupport();
   if (!support.ok) return support;
-  const permission = await Notification.requestPermission();
+  const permission = support.granted ? 'granted' : nativeApp ? await requestNotifications() : await Notification.requestPermission();
   if (permission !== 'granted') return { ok: false, reason: 'Notifications were not allowed, so reminders stay off.' };
   await updateSettings({ reminders: { ...state.settings.reminders, enabled: true } });
-  await registerBackgroundCheck();
+  if (!nativeApp) await registerBackgroundCheck();
   return { ok: true };
 }
 
@@ -45,11 +51,15 @@ export async function registerBackgroundCheck() {
 const deadlines = (now) => upcomingDeadlines({ tasks: taskList(), courses: courseList(), exams: examList().filter((e) => !e.graded), now, days: 15, includeOverdue: false })
   .map((d) => (d.kind === 'task' ? { ...d, reminder: state.tasks[d.id]?.reminder ?? null } : d));
 
-function currentReminders(now) {
-  return buildReminders({ now, settings: state.settings.reminders, context: scheduleContext(), deadlines: deadlines(now) });
+function currentReminders(now, days) {
+  return buildReminders({ now, settings: state.settings.reminders, context: scheduleContext(), deadlines: deadlines(now), days });
 }
 
 async function show({ id, title, body, url }) {
+  if (nativeApp) {
+    nativeApp.notifyNow(JSON.stringify({ id, title, body, url }));
+    return;
+  }
   // Android only allows notifications that come from the service worker.
   const registration = await navigator.serviceWorker.ready;
   await registration.showNotification(title, { body, tag: id, icon: 'icons/icon-192.png', badge: 'icons/badge.png', data: { url } });
@@ -63,7 +73,8 @@ async function check() {
   try {
     const now = Date.now();
     const shown = Object.fromEntries(Object.entries(state.meta.shown || {}).filter(([, at]) => now - at < 14 * 86400000));
-    const due = dueReminders(currentReminders(now), shown, now);
+    // In the Android app the phone itself shows these, even when the app is closed.
+    const due = nativeApp ? [] : dueReminders(currentReminders(now), shown, now);
     if (reminders.changes) {
       for (const entry of changeLog()) {
         if (entry.seen || entry.source === 'import' || shown[entry.id]) continue;
@@ -83,12 +94,22 @@ async function check() {
   }
 }
 
+/** In the Android app, hands the next two weeks of reminders to the phone, which shows them on time. */
+function planOnPhone() {
+  const now = Date.now();
+  const list = notificationSupport().granted ? currentReminders(now, 14) : [];
+  nativeApp.setReminders(JSON.stringify(list.map(({ id, at, until, title, body, url }) => ({ id, at, until, title, body, url }))));
+}
+
 let syncTimer;
 /** Leaves the next week of reminders where the service worker can read them. */
 function syncWorker() {
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => saveForWorker('reminders', { savedAt: Date.now(), list: currentReminders(Date.now()) }), 1500);
+  syncTimer = setTimeout(() => (nativeApp ? planOnPhone() : saveForWorker('reminders', { savedAt: Date.now(), list: currentReminders(Date.now()) })), 1500);
 }
+
+/** For the Android app, which calls it each time it comes back to the screen. */
+export const planReminders = () => syncWorker();
 
 export function startReminders() {
   setInterval(check, 30000);
@@ -96,7 +117,7 @@ export function startReminders() {
   subscribe(syncWorker);
   syncWorker();
   check();
-  if (state.settings.reminders.enabled && notificationSupport().granted) registerBackgroundCheck();
+  if (!nativeApp && state.settings.reminders.enabled && notificationSupport().granted) registerBackgroundCheck();
 }
 
 export async function sendTest() {

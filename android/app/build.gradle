@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The signing key is kept outside the repository. Point NUS_TOMORROW_SIGNING at a properties file with
+// storeFile, storePassword, keyAlias and keyPassword. Without it, only the debug build can be made.
+def signing = new Properties()
+def signingFile = System.getenv('NUS_TOMORROW_SIGNING')
+if (signingFile && file(signingFile).exists()) file(signingFile).withInputStream { signing.load(it) }
+
+android {
+    namespace 'io.github.mypenguinguin.nustomorrow'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'io.github.mypenguinguin.nustomorrow'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        // The site the app shows. Changes to the site reach the app without a new download.
+        buildConfigField 'String', 'APP_URL', '"https://mypenguinguin.github.io/nus-tomorrow-app/"'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    signingConfigs {
+        if (signing.storeFile) {
+            release {
+                storeFile file(signing.storeFile)
+                storePassword signing.storePassword
+                keyAlias signing.keyAlias
+                keyPassword signing.keyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // A separate test app that shows the copy served from this computer.
+            applicationIdSuffix '.debug'
+            buildConfigField 'String', 'APP_URL', '"http://localhost:8137/"'
+        }
+        release {
+            minifyEnabled false
+            if (signing.storeFile) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
